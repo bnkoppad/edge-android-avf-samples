@@ -1,6 +1,6 @@
-From cbfeff4d91c1eea2cdf05f0b8768c2d4c8ce0b08 Mon Sep 17 00:00:00 2001
+From e1ecb2805d0468a6261a9a384b182e520e87379e Mon Sep 17 00:00:00 2001
 From: "Suresh, Prashanth" <prashanth.suresh@intel.com>
-Date: Tue, 22 Dec 2026 06:30:36 +0000
+Date: Tue, 22 Dec 2026 07:10:49 +0000
 Subject: [PATCH] Test: Add AVF Linux VM with OCI containers evaluation patches
 
 Add the patches that autopatch applies on lunch for evaluating Linux
@@ -28,28 +28,28 @@ networked VM gets a DHCP address, and Android reaches the containers
 on the VM's IP.
 
 Tracked-On: NIACP3-1732
-Change-Id: I5cdccf6cf8dc218922a0b737f711883b56bea0d5
+Change-Id: I3b19d7e5dc213180c7433e8cfba354d7e081ae36
 Signed-off-by: Suresh, Prashanth <prashanth.suresh@intel.com>
 ---
  ...etwork_supported-to-custom-VM-config.patch |   35 +
- ...Linux-VMs-with-OCI-containers-on-AVF.patch | 1329 +++++++++++++++++
- 2 files changed, 1364 insertions(+)
+ ...Linux-VMs-with-OCI-containers-on-AVF.patch | 1338 +++++++++++++++++
+ 2 files changed, 1373 insertions(+)
  create mode 100644 aosp_diff/caas/packages/modules/Virtualization/0001-vm-Pass-network_supported-to-custom-VM-config.patch
  create mode 100644 bsp_diff/caas/device/intel/mixins/0084-Test-Set-up-Linux-VMs-with-OCI-containers-on-AVF.patch
 
 diff --git a/aosp_diff/caas/packages/modules/Virtualization/0001-vm-Pass-network_supported-to-custom-VM-config.patch b/aosp_diff/caas/packages/modules/Virtualization/0001-vm-Pass-network_supported-to-custom-VM-config.patch
 new file mode 100644
-index 0000000..a33ea86
+index 0000000..b4a1a4c
 --- /dev/null
 +++ b/aosp_diff/caas/packages/modules/Virtualization/0001-vm-Pass-network_supported-to-custom-VM-config.patch
 @@ -0,0 +1,35 @@
-+From 86ab9d8ff16dc0261172c0cb96aeed0fd15923c8 Mon Sep 17 00:00:00 2001
++From ada8c39dce192dfab13b8f1ce1aee98aed43bcc8 Mon Sep 17 00:00:00 2001
 +From: "Suresh, Prashanth" <prashanth.suresh@intel.com>
 +Date: Tue, 22 Dec 2026 05:14:57 +0000
 +Subject: [PATCH] vm: Pass network_supported to custom VM config
 +
 +`vm run` with a custom config file ignored --network-supported, because
-+command_run_custom never copied it into the VirtualMachineRawConfig, so
++command_run never copied it into the VirtualMachineRawConfig, so
 +the VM was always started without the network feature. The microdroid
 +path already sets it.
 +
@@ -80,11 +80,11 @@ index 0000000..a33ea86
 +
 diff --git a/bsp_diff/caas/device/intel/mixins/0084-Test-Set-up-Linux-VMs-with-OCI-containers-on-AVF.patch b/bsp_diff/caas/device/intel/mixins/0084-Test-Set-up-Linux-VMs-with-OCI-containers-on-AVF.patch
 new file mode 100644
-index 0000000..0bdca77
+index 0000000..1854c87
 --- /dev/null
 +++ b/bsp_diff/caas/device/intel/mixins/0084-Test-Set-up-Linux-VMs-with-OCI-containers-on-AVF.patch
-@@ -0,0 +1,1329 @@
-+From 0af71a5d35283fe4333bd870a7cb43c06ec5c5f6 Mon Sep 17 00:00:00 2001
+@@ -0,0 +1,1338 @@
++From dc1176e4717fadc991f9d719f4fea6ae23a3798e Mon Sep 17 00:00:00 2001
 +From: Basanagouda Nagappa Koppad <basanagouda.nagappa.koppad@intel.com>
 +Date: Mon, 5 Oct 2026 08:29:26 +0000
 +Subject: [PATCH] Test: Set up Linux VMs with OCI containers on AVF
@@ -142,8 +142,8 @@ index 0000000..0bdca77
 +---
 + avf-container-vm/Android.mk                   |  30 ++
 + avf-container-vm/README                       |  76 +++
-+ avf-container-vm/USER_GUIDE.md                | 206 ++++++++
-+ avf-container-vm/config/avf_vm_launcher.sh    | 136 ++++++
++ avf-container-vm/USER_GUIDE.md                | 214 +++++++++
++ avf-container-vm/config/avf_vm_launcher.sh    | 137 ++++++
 + avf-container-vm/config/init.container-vm.rc  |  20 +
 + avf-container-vm/prebuilt/.placeholder        |   1 +
 + .../prebuilt/demo-backend/.placeholder        |   1 +
@@ -156,7 +156,7 @@ index 0000000..0bdca77
 + .../vms/demo-backend/provision.conf           |   8 +
 + avf-container-vm/vms/demo-backend/vm.conf     |   6 +
 + groups/device-specific/caas/product.mk        |   5 +
-+ 16 files changed, 1133 insertions(+)
++ 16 files changed, 1142 insertions(+)
 + create mode 100644 avf-container-vm/Android.mk
 + create mode 100644 avf-container-vm/README
 + create mode 100644 avf-container-vm/USER_GUIDE.md
@@ -211,14 +211,14 @@ index 0000000..0bdca77
 ++include $(BUILD_PREBUILT)
 +diff --git a/avf-container-vm/README b/avf-container-vm/README
 +new file mode 100644
-+index 0000000..487d650
++index 0000000..55b5ebb
 +--- /dev/null
 ++++ b/avf-container-vm/README
 +@@ -0,0 +1,76 @@
 ++AVF Container VM
 ++================
 ++
-++Runs Linux VMs with Podman containers on Celadon CAAS (Android 16), using the
+++Runs Linux VMs with Podman containers on Celadon CAAS (Android 17), using the
 ++Android Virtualization Framework (AVF). VM images are copied to the device
 ++with adb and start automatically on every boot.
 ++
@@ -241,19 +241,19 @@ index 0000000..0bdca77
 ++What the BSP needs
 ++------------------
 ++All of this is already in the Celadon tree:
-++  - AVF enabled (ENABLE_AVF=true, the default): KVM, the com.android.virt
-++    APEX and the hypervisor properties.
+++  - AVF enabled (build with ENABLE_AVF=true; it is off by default): KVM, the
+++    com.android.virt APEX and the hypervisor properties.
 ++  - The launcher and its init script, installed to /product from this folder.
 ++
-++Not included: VM networking. The AOSP `vm` tool ignores `--network-supported`
-++for raw VM configs. Add this line in
-++packages/modules/Virtualization/android/vm/src/run.rs, in command_run(), after
-++the `teeServices` line, then rebuild:
+++VM networking needs a change to the AOSP `vm` tool: it ignores
+++`--network-supported` for raw VM configs unless
+++packages/modules/Virtualization/android/vm/src/run.rs, in command_run(), sets
 ++
 ++    vm_config.networkSupported = config.common.network_supported();
 ++
-++Without it, VMs start but have no network interface. See "Enable VM networking"
-++in USER_GUIDE.md.
+++before the `teeServices` line. The utils_vertical patch for this sample applies
+++that change. Without it, VMs start but have no network interface. See "Enable
+++VM networking" in USER_GUIDE.md.
 ++
 ++No SELinux changes are needed.
 ++
@@ -293,10 +293,10 @@ index 0000000..0bdca77
 ++See USER_GUIDE.md for setup, checks and troubleshooting.
 +diff --git a/avf-container-vm/USER_GUIDE.md b/avf-container-vm/USER_GUIDE.md
 +new file mode 100644
-+index 0000000..6335cea
++index 0000000..da71968
 +--- /dev/null
 ++++ b/avf-container-vm/USER_GUIDE.md
-+@@ -0,0 +1,206 @@
++@@ -0,0 +1,214 @@
 ++# AVF Container VM — User Guide
 ++
 ++See `README` for an overview and the BSP requirements. This guide covers building a VM, copying it to the device, checking that it runs, and fixing common problems.
@@ -369,24 +369,32 @@ index 0000000..0bdca77
 ++`vm run` ignores keys it does not know, such as `network` or `gpu`. Turn on networking in `launch.conf` instead (section 3).
 ++
 ++### Enable VM networking
-++The `vm run` tool in the AOSP `packages/modules/Virtualization` project accepts `--network-supported`, but it does not pass the setting to VMs that use a raw VM config (as this sample does). Without this change, the VM has no network interface. Make the change once in your source tree, before you build Android.
+++The `vm run` tool in the AOSP `packages/modules/Virtualization` project accepts `--network-supported`, but it does not pass the setting to VMs that use a raw VM config (as this sample does). Without this change, the VM has no network interface.
+++
+++The utils_vertical patch for this sample already makes this change, so you do not need to edit the source tree. To check that it is in your tree:
+++
+++```bash
+++cd <android-source>/packages/modules/Virtualization
+++grep -n networkSupported android/vm/src/run.rs
+++```
+++
+++The output must include `vm_config.networkSupported = config.common.network_supported();` in the function `command_run()`.
+++
+++If your tree does not have the patch, make the change once, before you build Android:
 ++
 ++1. Open `packages/modules/Virtualization/android/vm/src/run.rs` in the function `command_run()`.
-++2. Add the line marked with `+` after the `teeServices` line:
+++2. Add the line marked with `+` **before** the `teeServices` line. The `teeServices` line moves a value out of `config.common`, so a call to `config.common.network_supported()` after it does not compile.
 ++
 ++   ```diff
-++        vm_config.teeServices = config.common.tee_services().to_vec();
+++        vm_config.boostUclamp = config.common.boost_uclamp;
 ++   +    vm_config.networkSupported = config.common.network_supported();
-++        run(
-++            get_service()?.as_ref(),
-++            &VirtualMachineConfig::RawConfig(vm_config),
+++        vm_config.teeServices = config.common.tee_services;
 ++   ```
 ++
 ++   Or run this command from the source folder:
 ++
 ++   ```bash
-++   cd <android-source>/packages/modules/Virtualization
-++   sed -i '/vm_config.teeServices = config.common.tee_services().to_vec();/a\    vm_config.networkSupported = config.common.network_supported();' android/vm/src/run.rs
+++   sed -i '/vm_config.teeServices = config.common.tee_services;/i\    vm_config.networkSupported = config.common.network_supported();' android/vm/src/run.rs
 ++   ```
 ++
 ++3. Check the change:
@@ -505,10 +513,10 @@ index 0000000..0bdca77
 ++| VM has an address but no internet | Check Android itself: `adb shell ping -c3 8.8.8.8`. The VM uses Android's connection. Also check whether the network needs a proxy. |
 +diff --git a/avf-container-vm/config/avf_vm_launcher.sh b/avf-container-vm/config/avf_vm_launcher.sh
 +new file mode 100755
-+index 0000000..eedc150
++index 0000000..c00c78f
 +--- /dev/null
 ++++ b/avf-container-vm/config/avf_vm_launcher.sh
-+@@ -0,0 +1,136 @@
++@@ -0,0 +1,137 @@
 ++#!/system/bin/sh
 ++# Copyright (C) 2026 Intel Corporation
 ++# SPDX-License-Identifier: MIT
@@ -522,7 +530,8 @@ index 0000000..0bdca77
 ++#
 ++# AVF has a single VM network interface (avf_tap_fixed), so only the first VM
 ++# with VM_NETWORK=true gets a network; any others start without one. This needs
-++# a `vm` binary with the networkSupported change described in USER_GUIDE.md.
+++# a `vm` binary with the networkSupported change (see USER_GUIDE.md, "Enable VM networking"),
+++# which the utils_vertical patch for this sample applies.
 ++#
 ++# This script must stay alive until all VMs exit: init kills the whole process
 ++# group of a oneshot service when its main process exits, and a VM dies with
